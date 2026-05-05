@@ -1,4 +1,5 @@
 import { Scene, manager } from '@tialops/maki'
+import FinalScene from './FinalScene.js'
 
 export default class LoopScene extends Scene {
   constructor() {
@@ -8,9 +9,9 @@ export default class LoopScene extends Scene {
   preload() {
     this._makiPlayers = []
     super.preload()
-
     this.lia = this.maki.player('lia')
     manager.map(this, 'loop_map')
+    this.load.image('chair_tex', 'assets/bedroom/chairleft.png')
     manager.preload(this)
   }
 
@@ -18,102 +19,101 @@ export default class LoopScene extends Scene {
     super.create()
     manager.create(this)
 
-    // Chair position (center)
-    this.lia.sprite.setPosition(400, 400)
+    // Chair setup
+    this.lia.sprite.setPosition(500, 300)
+    this.lia.sprite.setTexture('chair_tex')
+    this.lia.sprite.setScale(2)
+    this.lia.sprite.setTint(0xffaaaa)
 
-    // Lock camera to chair and add a surreal tint for the loop
-    this.cameras.main.startFollow(this.lia.sprite)
-    this.cameras.main.setBackgroundColor('#440000') // Dark red tint
+    // Single Cinematic Camera
+    const zoomLevel = 1.0
+    this.cameras.main.startFollow(this.lia.sprite, true, 0.1, 0.1, 200, 0)
+    this.cameras.main.setZoom(zoomLevel)
+    this.cameras.main.setBackgroundColor('#1a0000')
+    this.cameras.main.fadeIn(2000, 40, 0, 0)
     
-    // Optional: Add a visual effect to the camera
-    this.cameras.main.setRenderToTexture('pipeline')
-    // A quick hack for a visual difference in the loop is a tint overlay
-    const overlay = this.add.rectangle(0, 0, 4000, 4000, 0xff0000, 0.15)
-    overlay.setDepth(90)
+    // Ambient Particles
+    const particles = this.add.particles(0, 0, 'chair_tex', {
+      x: { min: 0, max: 800 }, y: { min: 0, max: 800 },
+      scale: { start: 0.1, end: 0 }, alpha: { start: 0.4, end: 0 },
+      tint: 0x990000, speed: 20, lifespan: 3000, frequency: 50, blendMode: 'MULTIPLY'
+    })
+    particles.setDepth(5)
 
-    // Dialogue Data for the loop
+    // Dialogue Data
     this.dialogues = [
-      "I am here again.",
-      "The walls seem closer.",
-      "Time is a flat circle.",
-      "I am a chair."
-    ];
-    this.currentDialogueIndex = -1;
+      "The cycle is tightening.",
+      "The wood groans under an invisible weight.",
+      "I am becoming part of the floor... part of the dust.",
+      "If I splinter, will anyone hear?",
+      "The end is near. I can feel the threads snapping."
+    ]
+    this.currentDialogueIndex = -1
 
-    // UI Indicators
-    this.uiText = this.add.text(20, 20, 'Left Click: Observe | Wait 10s or Finish Dialogue to wake up', {
-      fontFamily: 'Arial',
-      fontSize: '18px',
-      color: '#ffaaaa',
-      backgroundColor: '#00000088',
-      padding: { x: 10, y: 5 }
-    });
-    this.uiText.setScrollFactor(0); // Lock to screen
-    this.uiText.setDepth(100);
+    // Premium UI Indicators
+    this.uiText = this.add.text(30, 30, 'THE CYCLE CONTINUES', {
+      fontFamily: 'Outfit', fontSize: '14px', fontWeight: 'bold',
+      letterSpacing: 3, color: '#ff4444', backgroundColor: '#000000aa',
+      padding: { x: 15, y: 8 }
+    }).setScrollFactor(0).setDepth(100).setAlpha(0.6)
 
-    // Create Dialogue UI (Fixed to Camera)
-    this.dialogueBox = this.add.graphics();
-    this.dialogueBox.setScrollFactor(0);
-    this.dialogueBox.setDepth(99);
-    this.dialogueBox.setVisible(false);
+    // Glassmorphism Dialogue Box
+    this.dialogueBox = this.add.graphics()
+    this.dialogueBox.setScrollFactor(0).setDepth(99).setVisible(false)
 
     this.dialogueText = this.add.text(0, 0, '', {
-      fontFamily: 'Arial',
-      fontSize: '24px',
-      color: '#ffffff',
-      wordWrap: { width: 560 }
-    });
-    this.dialogueText.setScrollFactor(0);
-    this.dialogueText.setDepth(100);
-    this.dialogueText.setVisible(false);
+      fontFamily: 'Outfit', fontSize: '24px', color: '#ffcccc',
+      wordWrap: { width: 500 }, lineSpacing: 10, align: 'center'
+    }).setScrollFactor(0).setDepth(100).setVisible(false).setOrigin(0.5)
 
-    // Function to reposition UI based on screen size
     const resizeUI = () => {
-      const width = this.cameras.main.width;
-      const height = this.cameras.main.height;
-      const boxWidth = 600;
-      const boxHeight = 100;
-      const boxX = (width - boxWidth) / 2;
-      const boxY = height - boxHeight - 50;
+      const invZoom = 1 / this.cameras.main.zoom
+      this.uiText.setScale(invZoom)
+      this.dialogueText.setScale(invZoom)
+      this.dialogueBox.setScale(invZoom)
 
-      this.dialogueBox.clear();
-      this.dialogueBox.fillStyle(0x330000, 0.9); // Dark red box
-      this.dialogueBox.fillRoundedRect(boxX, boxY, boxWidth, boxHeight, 10);
+      const width = this.scale.width * this.cameras.main.zoom
+      const height = this.scale.height * this.cameras.main.zoom
       
-      this.dialogueText.setPosition(boxX + 20, boxY + 20);
-    };
+      const bW = Math.min(width * 0.8, 600)
+      const bH = 120
+      const bX = (width - bW) / 2
+      const bY = height - bH - 100
 
-    resizeUI();
-    this.scale.on('resize', resizeUI);
+      this.dialogueBox.clear()
+      this.dialogueBox.lineStyle(2, 0xff0000, 0.4)
+      this.dialogueBox.fillStyle(0x1a0505, 0.9)
+      this.dialogueBox.fillRoundedRect(bX, bY, bW, bH, 15)
+      this.dialogueBox.strokeRoundedRect(bX, bY, bW, bH, 15)
+      
+      this.dialogueText.setPosition(width / 2, bY + bH / 2)
+      this.dialogueText.setWordWrapWidth(bW - 60)
+      this.uiText.setPosition(30 * invZoom, 30 * invZoom)
+    }
 
-    // Interaction trigger to cycle dialogues
+    resizeUI()
+    this.scale.on('resize', resizeUI)
+
     this.input.on('pointerdown', () => {
-      this.currentDialogueIndex++;
-      
+      this.currentDialogueIndex++
       if (this.currentDialogueIndex < this.dialogues.length) {
-        this.dialogueBox.setVisible(true);
-        this.dialogueText.setVisible(true);
-        this.dialogueText.setText(this.dialogues[this.currentDialogueIndex]);
+        this.dialogueBox.setVisible(true)
+        this.dialogueText.setVisible(true).setAlpha(0)
+        this.dialogueText.setText(this.dialogues[this.currentDialogueIndex])
+        this.tweens.add({ targets: this.dialogueText, alpha: 1, duration: 400 })
+        this.cameras.main.shake(150, 0.003)
       } else {
-        // Dialogue finished, transition back to GameScene
-        console.log("Waking up...");
-        this.scene.start('GameScene');
+        this.cameras.main.fadeOut(1500, 0, 0, 0)
+        this.cameras.main.once('camerafadeoutcomplete', () => {
+          this.scene.start('FinalScene')
+        })
       }
     })
 
-    this.physics.add.collider(
-      this.lia.sprite,
-      manager.getWallGroup(this, 'loop_map')
-    )
-
-    // Timer-based transition back (10 seconds)
-    this.time.delayedCall(10000, () => {
-      console.log("Time shifted automatically back to reality...");
-      this.scene.start('GameScene');
-    });
+    if (!this.scene.get('FinalScene')) {
+      this.scene.add('FinalScene', FinalScene, false)
+    }
   }
 
-  update() {
-    // Disable movement
-  }
+  update() {}
 }

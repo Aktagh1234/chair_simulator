@@ -9,9 +9,9 @@ export default class GameScene extends Scene {
   preload() {
     this._makiPlayers = []
     super.preload()
-
     this.lia = this.maki.player('lia')
     manager.map(this, 'default_map')
+    this.load.image('chair_tex', 'assets/bedroom/chairleft.png')
     manager.preload(this)
   }
 
@@ -19,96 +19,105 @@ export default class GameScene extends Scene {
     super.create()
     manager.create(this)
 
-    // Chair position (center)
-    this.lia.sprite.setPosition(400, 400)
+    // Chair setup
+    this.lia.sprite.setPosition(400, 300)
+    this.lia.sprite.setTexture('chair_tex')
+    this.lia.sprite.setScale(2)
+    this.lia.sprite.setAlpha(0)
 
-    // Lock camera to chair
-    this.cameras.main.startFollow(this.lia.sprite)
+    this.tweens.add({ targets: this.lia.sprite, alpha: 1, duration: 2000, ease: 'Power2' })
+
+    // Single Cinematic Camera
+    const zoomLevel = 1.0
+    this.cameras.main.startFollow(this.lia.sprite, true, 0.1, 0.1, 200, 0)
+    this.cameras.main.setZoom(zoomLevel)
+    this.cameras.main.fadeIn(1500, 0, 0, 0)
+
+    // Ambient Dust Particles
+    const particles = this.add.particles(0, 0, 'chair_tex', {
+      x: { min: 0, max: 800 }, y: { min: 0, max: 800 },
+      scale: { start: 0.05, end: 0 }, alpha: { start: 0.2, end: 0 },
+      speed: 10, lifespan: 5000, frequency: 100, blendMode: 'ADD'
+    })
+    particles.setDepth(5)
 
     // Dialogue Data
     this.dialogues = [
-      "The room is quiet.",
-      "Too quiet.",
-      "I am a chair.",
-      "I can only observe.",
-      "Wait... something is shifting."
-    ];
-    this.currentDialogueIndex = -1;
+      "The world is a sequence of still moments.",
+      "I do not breathe. I do not move.",
+      "Yet, I feel the weight of every shadow that crosses this floor.",
+      "In this silence, I am the only constant.",
+      "But even constants begin to drift..."
+    ]
+    this.currentDialogueIndex = -1
 
-    // UI Indicators
-    this.uiText = this.add.text(20, 20, 'Left Click: Observe & Progress', {
-      fontFamily: 'Arial',
-      fontSize: '18px',
-      color: '#aaaaaa',
-      backgroundColor: '#00000088',
-      padding: { x: 10, y: 5 }
-    });
-    this.uiText.setScrollFactor(0); // Lock to screen
-    this.uiText.setDepth(100);
+    // Premium UI Indicators
+    this.uiText = this.add.text(30, 30, 'CLICK TO OBSERVE', {
+      fontFamily: 'Outfit', fontSize: '14px', fontWeight: 'bold',
+      letterSpacing: 2, color: '#00ffff', backgroundColor: '#000000aa',
+      padding: { x: 15, y: 8 }
+    }).setScrollFactor(0).setDepth(100).setAlpha(0)
 
-    // Create Dialogue UI (Fixed to Camera)
-    this.dialogueBox = this.add.graphics();
-    this.dialogueBox.setScrollFactor(0); // Lock to screen
-    this.dialogueBox.setDepth(99);
-    this.dialogueBox.setVisible(false);
+    // Glassmorphism Dialogue Box
+    this.dialogueBox = this.add.graphics()
+    this.dialogueBox.setScrollFactor(0).setDepth(99).setVisible(false)
 
     this.dialogueText = this.add.text(0, 0, '', {
-      fontFamily: 'Arial',
-      fontSize: '24px',
-      color: '#ffffff',
-      wordWrap: { width: 560 }
-    });
-    this.dialogueText.setScrollFactor(0);
-    this.dialogueText.setDepth(100);
-    this.dialogueText.setVisible(false);
+      fontFamily: 'Outfit', fontSize: '24px', color: '#e0f7fa',
+      wordWrap: { width: 500 }, lineSpacing: 10, align: 'center'
+    }).setScrollFactor(0).setDepth(100).setVisible(false).setOrigin(0.5)
 
-    // Function to reposition UI based on screen size
     const resizeUI = () => {
-      const width = this.cameras.main.width;
-      const height = this.cameras.main.height;
-      const boxWidth = 600;
-      const boxHeight = 100;
-      const boxX = (width - boxWidth) / 2;
-      const boxY = height - boxHeight - 50;
+      // Compensate for camera zoom so UI stays the same size
+      const invZoom = 1 / this.cameras.main.zoom
+      this.uiText.setScale(invZoom)
+      this.dialogueText.setScale(invZoom)
+      this.dialogueBox.setScale(invZoom)
 
-      this.dialogueBox.clear();
-      this.dialogueBox.fillStyle(0x000000, 0.8);
-      this.dialogueBox.fillRoundedRect(boxX, boxY, boxWidth, boxHeight, 10);
-      
-      this.dialogueText.setPosition(boxX + 20, boxY + 20);
-    };
+      const width = this.scale.width * this.cameras.main.zoom
+      const height = this.scale.height * this.cameras.main.zoom
 
-    // Initial positioning and listen for resize
-    resizeUI();
-    this.scale.on('resize', resizeUI);
+      const bW = Math.min(width * 0.8, 600)
+      const bH = 120
+      const bX = (width - bW) / 2
+      const bY = height - bH - 100 // Shifted up slightly
 
-    // Interaction trigger to cycle dialogues
+      this.dialogueBox.clear()
+      this.dialogueBox.lineStyle(2, 0x00ffff, 0.4)
+      this.dialogueBox.fillStyle(0x050a10, 0.9)
+      this.dialogueBox.fillRoundedRect(bX, bY, bW, bH, 15)
+      this.dialogueBox.strokeRoundedRect(bX, bY, bW, bH, 15)
+
+      this.dialogueText.setPosition(width / 2, bY + bH / 2)
+      this.dialogueText.setWordWrapWidth(bW - 60)
+
+      // Position UI text in the corner regardless of zoom
+      this.uiText.setPosition(30 * invZoom, 30 * invZoom)
+    }
+
+    resizeUI()
+    this.scale.on('resize', resizeUI)
+
     this.input.on('pointerdown', () => {
-      this.currentDialogueIndex++;
-      
+      this.currentDialogueIndex++
       if (this.currentDialogueIndex < this.dialogues.length) {
-        // Show next dialogue
-        this.dialogueBox.setVisible(true);
-        this.dialogueText.setVisible(true);
-        this.dialogueText.setText(this.dialogues[this.currentDialogueIndex]);
+        this.dialogueBox.setVisible(true)
+        this.dialogueText.setVisible(true).setAlpha(0)
+        this.dialogueText.setText(this.dialogues[this.currentDialogueIndex])
+        this.tweens.add({ targets: this.dialogueText, alpha: 1, duration: 500 })
+        this.cameras.main.shake(100, 0.001)
       } else {
-        // Dialogue finished, transition to LoopScene!
-        console.log("Interaction transition triggered!");
-        this.scene.start('LoopScene');
+        this.cameras.main.fadeOut(1000, 0, 0, 0)
+        this.cameras.main.once('camerafadeoutcomplete', () => {
+          this.scene.start('LoopScene')
+        })
       }
     })
-
-    this.physics.add.collider(
-      this.lia.sprite,
-      manager.getWallGroup(this, 'default_map')
-    )
 
     if (!this.scene.get('LoopScene')) {
       this.scene.add('LoopScene', LoopScene, false)
     }
   }
 
-  update() {
-    // Disable movement
-  }
+  update() { }
 }
