@@ -10,7 +10,7 @@ export default class LoopScene extends Scene {
     super.preload()
 
     this.lia = this.maki.player('lia')
-    manager.map(this, 'default_map')
+    manager.map(this, 'loop_map')
     manager.preload(this)
   }
 
@@ -103,7 +103,7 @@ export default class LoopScene extends Scene {
 
     this.physics.add.collider(
       this.lia.sprite,
-      manager.getWallGroup(this, 'default_map')
+      manager.getWallGroup(this, 'loop_map')
     )
 
     // Timer-based transition back (10 seconds)

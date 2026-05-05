@@ -36,7 +36,7 @@ export default class GameScene extends Scene {
     this.currentDialogueIndex = -1;
 
     // UI Indicators
-    this.uiText = this.add.text(20, 20, 'Left Click: Observe | Wait 15s or Finish Dialogue to Loop', {
+    this.uiText = this.add.text(20, 20, 'Left Click: Observe & Progress', {
       fontFamily: 'Arial',
       fontSize: '18px',
       color: '#aaaaaa',
@@ -93,10 +93,6 @@ export default class GameScene extends Scene {
         this.dialogueText.setText(this.dialogues[this.currentDialogueIndex]);
       } else {
         // Dialogue finished, transition to LoopScene!
-        this.dialogueBox.setVisible(false);
-        this.dialogueText.setVisible(false);
-        this.currentDialogueIndex = -1;
-        
         console.log("Interaction transition triggered!");
         this.scene.start('LoopScene');
       }
@@ -110,16 +106,9 @@ export default class GameScene extends Scene {
     if (!this.scene.get('LoopScene')) {
       this.scene.add('LoopScene', LoopScene, false)
     }
-
-    // Timer-based transition (automatically switches after 15 seconds)
-    this.time.delayedCall(15000, () => {
-      console.log("Time shifted automatically...");
-      this.scene.start('LoopScene');
-    });
   }
 
   update() {
     // Disable movement
-    // this.maki.move(this.lia)
   }
 }
